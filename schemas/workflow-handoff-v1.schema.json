@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://w3id.org/mesyto/schemas/workflow-handoff-v1.schema.json",
+  "title": "MeSyTo workflow stage handoff V1",
+  "description": "Repository-independent artifact envelope for validated stage transitions; semantic review and human approval remain separate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workflow_id",
+    "run_id",
+    "completion_scope",
+    "stage_id",
+    "stage",
+    "attempt",
+    "created_utc",
+    "status",
+    "inputs",
+    "outputs",
+    "validation",
+    "technical_progression",
+    "review",
+    "next_stage",
+    "blockers"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "workflow_id": {"type": "string", "minLength": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "completion_scope": {"enum": ["mapping_only", "profile_generation", "application_integration"]},
+    "stage_id": {"type": "string", "minLength": 1},
+    "stage": {"$ref": "#/$defs/stage"},
+    "attempt": {"type": "integer", "minimum": 1},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["ready", "incomplete", "blocked", "failed", "review_required", "completed"]},
+    "inputs": {"type": "array", "items": {"$ref": "#/$defs/artifact"}},
+    "outputs": {"type": "array", "items": {"$ref": "#/$defs/artifact"}},
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "validator", "report_artifact_id", "summary"],
+      "properties": {
+        "status": {"enum": ["pass", "partial", "fail", "not_run"]},
+        "validator": {"type": "string", "minLength": 1},
+        "report_artifact_id": {"type": ["string", "null"]},
+        "summary": {"type": "string"}
+      }
+    },
+    "technical_progression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eligible", "basis"],
+      "properties": {
+        "eligible": {"type": "boolean"},
+        "basis": {"type": "string", "minLength": 1}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semantic_status", "final_acceptance_status", "decision_artifact_ids"],
+      "properties": {
+        "semantic_status": {"enum": ["not_required", "pending", "approved", "rejected", "deferred"]},
+        "final_acceptance_status": {"enum": ["not_required", "pending", "accepted", "rejected", "deferred"]},
+        "decision_artifact_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "next_stage": {"oneOf": [{"$ref": "#/$defs/stage"}, {"type": "null"}]},
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description", "required_action"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1},
+          "required_action": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "supersedes_stage_id": {"type": ["string", "null"]},
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "stage": {
+      "enum": ["source_preparation", "extraction", "consolidation", "classification", "mapping", "human_review", "generation", "technical_validation", "final_acceptance"]
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_id", "role", "path", "sha256", "media_type"],
+      "properties": {
+        "artifact_id": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1, "description": "Run-root-relative path; absolute paths and parent traversal are forbidden."},
+        "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+        "media_type": {"type": "string", "minLength": 1},
+        "schema_version": {"type": "string"},
+        "record_count": {"type": "integer", "minimum": 0},
+        "source_artifact_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  }
+}
